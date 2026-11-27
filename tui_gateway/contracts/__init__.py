@@ -9,6 +9,7 @@ from . import (
     connectors_operation,
     display,
     events,
+    gold,  # gold.vault fork
     groups_bot_relay,
     i18n,
     liveness,

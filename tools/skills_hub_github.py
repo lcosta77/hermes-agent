@@ -136,6 +136,10 @@ class GitHubAuth:
         return get_secret("GITHUB_TOKEN") or get_secret("GH_TOKEN")
 
     def _try_gh_cli(self) -> Optional[str]:
+        from hermes_constants import gold_agent
+
+        if gold_agent():  # gold.vault fork: never borrow the user's gh login
+            return None
         # Shared with git clones: strips GH_TOKEN/GITHUB_TOKEN, which gh would otherwise echo back
         # instead of its keyring login (the dead .env token would come back as the "gh" credential).
         from hermes_cli.git_credentials import _gh_cli_token
