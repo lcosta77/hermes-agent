@@ -1264,6 +1264,15 @@ def _(rid, params: dict) -> dict:
     if not template and not str(instructions).strip() and not str(user_input).strip():
         return _err(rid, 4030, "llm.oneshot requires a template or instructions/input")
     session = _sessions.get(params.get("session_id") or "")
+    # gold.vault fork: the caller may pin the backend (``provider`` / ``model``), ask for a
+    # thinking level (``reasoning_effort``) and say how long the provider may take
+    # (``timeout`` seconds; the 60 s default cut long jobs such as the taste profile short).
+    try:
+        timeout = float(params["timeout"]) if params.get("timeout") is not None else 60.0
+    except (TypeError, ValueError):
+        timeout = 60.0
+    timeout = min(max(timeout, 10.0), 900.0)
+    pin = {key: str(params.get(key) or "").strip() or None for key in ("provider", "model", "reasoning_effort")}
     try:
         from agent.oneshot import run_oneshot
         with (_session_profile_runtime_scope(session) if session else contextlib.nullcontext()):
@@ -1271,6 +1280,7 @@ def _(rid, params: dict) -> dict:
                 instructions=instructions, user_input=user_input, template=template, variables=variables,
                 task=(params.get("task") or "title_generation").strip() or "title_generation",
                 max_tokens=_int_param(params, "max_tokens", 1024) or 1024, temperature=temperature,
+                timeout=timeout, provider=pin["provider"], model=pin["model"], reasoning_effort=pin["reasoning_effort"],
                 main_runtime=_main_runtime_from_agent(session.get("agent")) if session else None)})
     except (KeyError, ValueError) as e:
         return _err(rid, 4031 if isinstance(e, KeyError) else 4032, str(e))

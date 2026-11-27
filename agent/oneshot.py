@@ -88,8 +88,15 @@ def run_oneshot(
     temperature: Optional[float] = 0.3,
     timeout: float = 60.0,
     main_runtime: Optional[dict[str, Any]] = None,
+    provider: Optional[str] = None,
+    model: Optional[str] = None,
+    reasoning_effort: Optional[str] = None,
 ) -> str:
     """Run a single stateless LLM request and return its text (fence-stripped).
+
+    ``provider`` / ``model`` pin the call to one backend instead of the task's (gold.vault
+    fork: a sub-agent's own model, chosen per task); ``reasoning_effort`` asks that model for
+    a thinking level the way ``auxiliary.<task>.reasoning_effort`` would.
 
     Raises RuntimeError when no provider is configured (from :func:`call_llm`),
     KeyError for an unknown template, ValueError when the prompt is empty.
@@ -101,12 +108,22 @@ def run_oneshot(
         raise ValueError("run_oneshot requires a template or instructions/user_input")
     messages = [{"role": "system", "content": instructions}] if has_instructions else []
     messages.append({"role": "user", "content": user_input or ""})
+    extra_body: Optional[Dict[str, Any]] = None
+    if reasoning_effort:
+        from hermes_constants import parse_reasoning_effort
+
+        parsed = parse_reasoning_effort(reasoning_effort)
+        if parsed is not None:
+            extra_body = {"reasoning": parsed}
     response = call_llm(
         task=task,
+        provider=(provider or "").strip() or None,
+        model=(model or "").strip() or None,
         messages=messages,
         max_tokens=max_tokens,
         temperature=temperature,
         timeout=timeout,
+        extra_body=extra_body,
         main_runtime=main_runtime,
     )
     return _strip_code_fence((extract_content_or_reasoning(response) or "").strip())

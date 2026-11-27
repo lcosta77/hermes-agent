@@ -805,6 +805,11 @@ class LlmOneshotParams(ProfileParams):
     temperature: float | None = None
     max_tokens: int | None = None
     session_id: str | None = None
+    # gold.vault fork: pin the backend, ask for a thinking level, bound the provider's time.
+    provider: str | None = None
+    model: str | None = None
+    reasoning_effort: str | None = None
+    timeout: float | None = None
 
 
 class LlmOneshotResult(Result):
