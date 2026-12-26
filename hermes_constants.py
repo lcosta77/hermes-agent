@@ -72,13 +72,21 @@ def _expand_hermes_home(path: str) -> Path:
 
 
 def _platform_default_hermes_home(environ: Mapping[str, str], user_home: Callable[[], Path]) -> Path:
-    """The platform default that *environ* names, with the literal data-directory suffix."""
+    """The platform default that *environ* names, with the literal data-directory suffix.
+
+    bestfarm fork: the default lives under bestfarm's own data dir, never the
+    standalone Hermes install (``%LOCALAPPDATA%/hermes`` / ``~/.hermes``), so a
+    process that misses HERMES_HOME still cannot touch a personal Hermes.
+    bestfarm always passes HERMES_HOME explicitly on top of this.
+    """
     suffix = environ.get("HERMES_DATA_DIR_SUFFIX", "")
     if sys.platform == "win32":
         local_appdata = environ.get("LOCALAPPDATA", "").strip()
         base = Path(local_appdata) if local_appdata else user_home() / "AppData" / "Local"
-        return base / ("hermes" + suffix)
-    return user_home() / (".hermes" + suffix)
+        return base / "bestfarm" / ("hermes" + suffix)
+    data_home = environ.get("XDG_DATA_HOME", "").strip()
+    base = Path(data_home) if data_home else user_home() / ".local" / "share"
+    return base / "bestfarm" / ("hermes" + suffix)
 
 
 def _get_platform_default_hermes_home() -> Path:
@@ -1849,3 +1857,11 @@ def normalize_scope(scope: str | Path | None) -> str | None:
     """
     return hermes_home_key(scope) if scope is not None else None
 
+
+def bestfarm_agent() -> bool:
+    """bestfarm fork: running as bestfarm's agent (the app sets BESTFARM_AGENT=1).
+
+    The agent then never borrows the user's other logins — the GitHub CLI's
+    token (Copilot, GitHub API, git, skills hub), Claude Code / Codex CLI
+    tokens, the Qwen CLI's OAuth file. Keys come only from bestfarm's HERMES_HOME."""
+    return os.environ.get("BESTFARM_AGENT") == "1"
