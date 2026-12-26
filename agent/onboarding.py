@@ -160,6 +160,10 @@ def first_contact_turn_note(
     contact (non-empty session history or prior sessions exist on the install).
     ``onboarding_run_active``: the chat is running first-run onboarding, whose opening replaces this note.
     """
+    from hermes_constants import bestfarm_agent
+
+    if bestfarm_agent():  # bestfarm fork: her introduction is SOUL.md's business; there is no /help here
+        return None
     if not session_history_empty or install_has_prior_sessions or onboarding_run_active:
         return None
     try:

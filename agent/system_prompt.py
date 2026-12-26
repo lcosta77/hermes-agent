@@ -858,6 +858,15 @@ def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) 
     # Model context window scales the context-file caps; stable per conversation.
     _cc_len = getattr(getattr(agent, "context_compressor", None), "context_length", None)
     _ctx_len = _cc_len if isinstance(_cc_len, int) and _cc_len > 0 else None
+    from hermes_constants import bestfarm_agent
+
+    if bestfarm_agent():
+        # bestfarm fork: she is a shop assistant, not a coding agent. SOUL.md is the whole brief; the
+        # toolchain, shell, profile and host-path blocks would only leak the server into her answers.
+        # The time rides on each message (servidor/src/vitoria.rs), so no timestamp line either.
+        soul, _ = _identity_parts(agent, _ctx_len)
+        return {"stable": _join_tier(soul), "context": _join_tier([system_message]),
+                "volatile": _join_tier(_memory_parts(agent))}
     # ── Stable tier ────────────────────────────────────────────────
     stable_parts, _soul_loaded = _identity_parts(agent, _ctx_len)
     # The skill_view() pointer dangles without skill tools OR without the
