@@ -171,6 +171,10 @@ def _env_token() -> Optional[str]:
 
 
 def _gh_path() -> Optional[str]:
+    from hermes_constants import gold_agent
+
+    if gold_agent():  # gold.vault fork: never borrow the user's gh login
+        return None
     found = locate_command("gh").command
     return found[0] if found else None
 
