@@ -1201,7 +1201,7 @@ def _append_model_switch_marker(session: dict | None, *, model: str, provider: s
                 # gold.vault fork: a chat opened only to switch its model has no row yet (rows are born on the first
                 # prompt.submit, so abandoned drafts never list) — the append failed its FK and logged a
                 # traceback. The in-memory marker above still reaches the model on that chat's first turn.
-                if db.get_session(target) is None:
+                if persistence.sessions.get(target) is None:
                     return
                 # The in-memory strip above keeps one marker; the durable rows need the same invariant or N
                 # switches leave N active rows that all replay on resume (#65891 kept it in memory only).
