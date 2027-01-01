@@ -330,6 +330,10 @@ def _profile_seeds_pool(provider: str) -> bool:
 
 
 def _seed_qwen_singleton(seed: _Seeder) -> None:
+    from hermes_constants import gold_agent
+
+    if gold_agent():  # gold.vault fork: ~/.qwen belongs to the Qwen CLI, not to gold.vault
+        return
     # Qwen OAuth tokens live in ~/.qwen/oauth_creds.json (written by older Qwen
     # CLI versions). refresh_if_expiring=False avoids network calls during pool loading.
     try:
