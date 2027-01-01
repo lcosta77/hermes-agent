@@ -825,6 +825,8 @@ class LlmOneshotParams(ProfileParams):
     model: str | None = None
     reasoning_effort: str | None = None
     timeout: float | None = None
+    # gold.vault fork: the input as content parts, for posts that go with their pictures.
+    parts: list[dict[str, JsonValue]] | None = None
 
 
 class LlmOneshotResult(Result):

@@ -91,12 +91,14 @@ def run_oneshot(
     provider: Optional[str] = None,
     model: Optional[str] = None,
     reasoning_effort: Optional[str] = None,
+    parts: Optional[list[dict[str, Any]]] = None,
 ) -> str:
     """Run a single stateless LLM request and return its text (fence-stripped).
 
     ``provider`` / ``model`` pin the call to one backend instead of the task's (gold.vault
     fork: a sub-agent's own model, chosen per task); ``reasoning_effort`` asks that model for
-    a thinking level the way ``auxiliary.<task>.reasoning_effort`` would.
+    a thinking level the way ``auxiliary.<task>.reasoning_effort`` would. ``parts`` is the user
+    message as content parts (text, and pictures as ``data:`` URLs), sent in place of ``user_input``.
 
     Raises RuntimeError when no provider is configured (from :func:`call_llm`),
     KeyError for an unknown template, ValueError when the prompt is empty.
@@ -107,7 +109,7 @@ def run_oneshot(
     if not has_instructions and not (user_input or "").strip():
         raise ValueError("run_oneshot requires a template or instructions/user_input")
     messages = [{"role": "system", "content": instructions}] if has_instructions else []
-    messages.append({"role": "user", "content": user_input or ""})
+    messages.append({"role": "user", "content": _inline_parts(parts) if parts else user_input or ""})
     extra_body: Optional[Dict[str, Any]] = None
     if reasoning_effort:
         from hermes_constants import parse_reasoning_effort
@@ -127,6 +129,20 @@ def run_oneshot(
         main_runtime=main_runtime,
     )
     return _strip_code_fence((extract_content_or_reasoning(response) or "").strip())
+
+
+def _inline_parts(parts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """gold.vault fork: text and embedded pictures only — a remote URL would have the provider fetch it."""
+    out: list[dict[str, Any]] = []
+    for part in parts:
+        if part.get("type") == "text":
+            out.append({"type": "text", "text": str(part.get("text") or "")})
+            continue
+        url = str((part.get("image_url") or {}).get("url") or "") if part.get("type") == "image_url" else ""
+        if not url.startswith("data:image/"):
+            raise ValueError("parts are text or data:image/ pictures")
+        out.append({"type": "image_url", "image_url": {"url": url}})
+    return out
 
 
 def _strip_code_fence(text: str) -> str:
